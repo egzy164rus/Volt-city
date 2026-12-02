@@ -1,6 +1,12 @@
 # VOLT City — симулятор троллейбуса
 
+[![Deploy to GitHub Pages](https://github.com/egzy164rus/Volt-city/actions/workflows/deploy.yml/badge.svg)](https://github.com/egzy164rus/Volt-city/actions/workflows/deploy.yml)
+
 Горизонтальный 3D-симулятор водителя троллейбуса для браузера и Android PWA. TypeScript, Three.js, Vite PWA.
+
+**Играть:** [egzy164rus.github.io/Volt-city](https://egzy164rus.github.io/Volt-city/)
+
+Каждый push в `main` автоматически запускает тесты, production-сборку и публикацию через GitHub Actions. Для работы деплоя в настройках репозитория **Pages → Build and deployment → Source** должен быть выбран **GitHub Actions**.
 
 ## Запуск
 
