@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vite/
+screens/
+playwright-report/
+test-results/
+.cache/
+*.log
+*.zip
+.DS_Store
