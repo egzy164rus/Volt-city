@@ -96,6 +96,54 @@ test('right steering turns toward the vehicle right side', () => {
   assert.ok(bus.forward.x < 0, 'northbound bus must turn toward negative X in this world');
 });
 
+test('turning has no sideways slip at the rear axle', () => {
+  const bus = readyBus();
+  bus.speed = 5;
+  bus.steering = 1;
+  const oldForward = bus.forward.clone();
+  const oldRight = bus.right.clone();
+  const rearOffset = bus.config.wheelbase - (bus.config.length / 2 - 2.05);
+  const oldRear = bus.root.position.clone().addScaledVector(oldForward, -rearOffset);
+  const oldCentre = bus.root.position.clone();
+  bus.updatePhysics(1 / 60, { steer: 1, throttle: 0, brake: 0 }, 1);
+  const newRear = bus.root.position.clone().addScaledVector(bus.forward, -rearOffset);
+  const rearTravel = newRear.sub(oldRear);
+  assert.ok(Math.abs(rearTravel.dot(oldRight)) < 1e-9, 'rear contact patch must not move sideways');
+  assert.ok(rearTravel.dot(oldForward) > 0, 'rear axle must keep rolling forward');
+  assert.ok(bus.root.position.clone().sub(oldCentre).dot(oldRight) > 0, 'body centre follows the right turn');
+});
+
+test('doors are on the right side and the driver sits on the left', () => {
+  const bus = readyBus();
+  const doorOffset = bus.getDoorWorldPosition().sub(bus.root.position);
+  assert.ok(doorOffset.dot(bus.right) > 0, 'door must be on the vehicle right');
+  const cabinOffset = bus.getCabinView().position.sub(bus.root.position);
+  assert.ok(cabinOffset.dot(bus.right) < 0, 'driver must be on the vehicle left');
+  assert.ok(cabinOffset.dot(bus.forward) > 0, 'driver must face the front compartment');
+});
+
+test('visual steering wheel and front wheels follow right input', () => {
+  const bus = readyBus();
+  bus.steering = 1;
+  bus.updateVisual(1 / 60, 1);
+  const internals = bus as unknown as {
+    steeringWheel: THREE.Group;
+    wheels: { pivot: THREE.Group; front: boolean }[];
+  };
+  assert.ok(internals.steeringWheel.rotation.z > 0);
+  bus.root.updateMatrixWorld(true);
+  const wheelTop = new THREE.Vector3(0, 1, 0).applyQuaternion(internals.steeringWheel.getWorldQuaternion(new THREE.Quaternion()));
+  assert.ok(wheelTop.dot(bus.right) > 0, '12 o’clock mark must move right (clockwise) for right input');
+  internals.wheels.filter((wheel) => wheel.front).forEach((wheel) => {
+    const wheelForward = new THREE.Vector3(0, 0, 1).applyQuaternion(wheel.pivot.getWorldQuaternion(new THREE.Quaternion()));
+    assert.ok(wheelForward.dot(bus.right) > 0, 'front tyre must point toward the vehicle right');
+  });
+  internals.wheels.forEach((wheel) => {
+    const contact = bus.root.position.y + wheel.pivot.position.y - 0.5;
+    assert.ok(Math.abs(contact - 0.005) < 0.0001, 'tyres must touch the road surface');
+  });
+});
+
 test('winter and snow reduce available grip', () => {
   const dry = readyBus();
   const icy = readyBus();

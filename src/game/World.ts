@@ -476,11 +476,11 @@ export class World {
       const name = STOP_NAMES[(i + Number(config.number)) % STOP_NAMES.length];
       const sign = planeLabel(textTexture(config.number, { width: 160, height: 200, background: '#142629', color: config.color, fontSize: 82, subtext: 'ОСТАНОВКА' }), 0.85, 1.08);
       sign.position.set(-0.4, 3.15, -3.25);
-      sign.rotation.y = -Math.PI / 2;
+      sign.rotation.y = Math.PI / 2;
       stopGroup.add(sign);
       const nameSign = planeLabel(textTexture(name, { width: 512, height: 80, background: '#142629', color: '#e8fff8', fontSize: 31 }), 2.8, 0.44);
       nameSign.position.set(1.13, 2.73, 0);
-      nameSign.rotation.y = -Math.PI / 2;
+      nameSign.rotation.y = Math.PI / 2;
       stopGroup.add(nameSign);
 
       group.add(stopGroup);

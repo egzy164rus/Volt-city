@@ -60,6 +60,7 @@ export class Trolleybus {
     this.root.add(this.visualRoot);
     this.visualRoot.add(this.body);
     this.buildModel();
+    this.addContactShadow();
     this.reset(new THREE.Vector3(), new THREE.Vector3(0, 0, 1));
   }
 
@@ -89,13 +90,26 @@ export class Trolleybus {
     roofPod.position.set(0, h + 0.09, -l * 0.12);
     this.body.add(roofPod);
 
+    const doorPositions = [l / 2 - 1.5, 0, -l / 2 + 1.55].sort((a, b) => a - b);
     for (const side of [-1, 1]) {
-      const lower = box(0.12, 0.9, l - 0.08, paint, 0.04);
-      lower.position.set(side * (w / 2 - 0.04), 1.07, 0);
-      this.body.add(lower);
-      const stripe = box(0.135, 0.24, l - 0.16, accentMat, 0.025);
-      stripe.position.set(side * (w / 2 + 0.008), 1.28, 0);
-      this.body.add(stripe);
+      const intervals: [number, number][] = [];
+      if (side === -1) {
+        let cursor = -l / 2 + 0.04;
+        for (const doorZ of doorPositions) {
+          intervals.push([cursor, doorZ - 0.68]);
+          cursor = doorZ + 0.68;
+        }
+        intervals.push([cursor, l / 2 - 0.04]);
+      } else intervals.push([-l / 2 + 0.04, l / 2 - 0.04]);
+      for (const [start, end] of intervals) {
+        if (end - start < 0.08) continue;
+        const lower = box(0.12, 0.9, end - start, paint, 0.025);
+        lower.position.set(side * (w / 2 - 0.04), 1.07, (start + end) / 2);
+        this.body.add(lower);
+        const stripe = box(0.135, 0.24, end - start, accentMat, 0.018);
+        stripe.position.set(side * (w / 2 + 0.008), 1.28, (start + end) / 2);
+        this.body.add(stripe);
+      }
       const topRail = box(0.1, 0.18, l - 0.12, paint, 0.025);
       topRail.position.set(side * (w / 2 - 0.03), h - 0.37, 0);
       this.body.add(topRail);
@@ -104,7 +118,6 @@ export class Trolleybus {
     // Side glazing and structural pillars.
     const windowBottom = 1.51;
     const windowHeight = h - windowBottom - 0.47;
-    const doorPositions = [l / 2 - 1.5, 0, -l / 2 + 1.55];
     for (const side of [-1, 1]) {
       const count = Math.max(5, Math.round(l / 1.65));
       const pane = l / count;
@@ -141,8 +154,16 @@ export class Trolleybus {
       this.body.add(top);
     }
 
-    // Three working double doors on the right side.
+    // Three working double doors on the right side (model -X becomes vehicle +X after visualRoot).
     for (const doorZ of doorPositions) {
+      for (const edge of [-1, 1]) {
+        const seal = box(0.11, 2.18, 0.085, dark, 0.018);
+        seal.position.set(-w / 2 - 0.01, 1.69, doorZ + edge * 0.68);
+        this.body.add(seal);
+      }
+      const header = box(0.11, 0.1, 1.43, dark, 0.018);
+      header.position.set(-w / 2 - 0.01, 2.76, doorZ);
+      this.body.add(header);
       for (const side of [-1, 1]) {
         const panel = new THREE.Group();
         const frame = box(0.075, 2.13, 0.61, trim, 0.035);
@@ -162,14 +183,16 @@ export class Trolleybus {
       }
     }
 
-    // Wheels with metal hubs; front pivots also steer.
-    const wheelZ = [l / 2 - 2.05, -l / 2 + 2.05];
-    if (l > 14) wheelZ.push(-l / 2 + 4.15);
+    // Axle positions match the configured physical wheelbase. The rear axle is the turning reference.
+    const frontAxleZ = l / 2 - 2.05;
+    const rearAxleZ = frontAxleZ - this.config.wheelbase;
+    const wheelZ = [frontAxleZ, rearAxleZ];
+    if (l > 14) wheelZ.push(rearAxleZ - 1.45);
     for (const z of wheelZ) {
       for (const side of [-1, 1]) {
         const pivot = new THREE.Group();
         pivot.rotation.order = 'YXZ';
-        pivot.position.set(side * (w / 2 - 0.04), 0.52, z);
+        pivot.position.set(side * (w / 2 - 0.04), 0.5, z);
         const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.32, 20), rubber);
         tire.rotation.z = Math.PI / 2;
         tire.castShadow = true;
@@ -181,7 +204,7 @@ export class Trolleybus {
         cap.rotation.z = Math.PI / 2;
         pivot.add(cap);
         this.body.add(pivot);
-        this.wheels.push({ pivot, front: z > 0 });
+        this.wheels.push({ pivot, front: z === frontAxleZ });
       }
     }
 
@@ -271,6 +294,9 @@ export class Trolleybus {
       spoke.rotation.z = -angle;
       this.steeringWheel.add(spoke);
     }
+    const centreMark = box(0.1, 0.035, 0.025, accentMat, 0.008);
+    centreMark.position.set(0, 0.275, 0.038);
+    this.steeringWheel.add(centreMark);
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 16), dark);
     hub.rotation.x = Math.PI / 2;
     this.steeringWheel.add(hub);
@@ -335,6 +361,34 @@ export class Trolleybus {
     mergeStaticMeshes(this.body, true, true);
   }
 
+  private addContactShadow() {
+    const width = 64;
+    const height = 128;
+    const data = new Uint8Array(width * height * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const nx = (x / (width - 1) - 0.5) * 2;
+        const ny = (y / (height - 1) - 0.5) * 2;
+        const falloff = Math.max(0, 1 - nx * nx - ny * ny);
+        const index = (y * width + x) * 4;
+        data[index] = 0;
+        data[index + 1] = 0;
+        data[index + 2] = 0;
+        data[index + 3] = Math.round(falloff * falloff * 150);
+      }
+    }
+    const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
+    texture.needsUpdate = true;
+    const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false });
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(this.config.width + 2.2, this.config.length + 1.4), material);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.008;
+    shadow.renderOrder = 1;
+    shadow.castShadow = false;
+    shadow.receiveShadow = false;
+    this.root.add(shadow);
+  }
+
   private makeDestinationTexture() {
     return textTexture(`${this.routeNumber}  ЦЕНТРАЛЬНАЯ`, {
       width: 768, height: 100, background: '#101c1c', color: '#d8ff87', fontSize: 43, fontWeight: 700
@@ -353,7 +407,7 @@ export class Trolleybus {
   }
 
   reset(position: THREE.Vector3, tangent: THREE.Vector3) {
-    this.root.position.copy(position).setY(0.02);
+    this.root.position.copy(position).setY(0.005);
     this.heading = Math.atan2(tangent.x, -tangent.z);
     this.root.rotation.y = this.heading;
     this.speed = 0;
@@ -366,6 +420,10 @@ export class Trolleybus {
     this.condition = 100;
     this.offroad = false;
     this.pneumaticPressure = 7.8;
+  }
+
+  private get rearAxleOffset() {
+    return this.config.wheelbase - (this.config.length / 2 - 2.05);
   }
 
   get forward() {
@@ -405,7 +463,7 @@ export class Trolleybus {
     if (Math.abs(this.doorAmount - this.doorsTarget) < 0.002) this.doorAmount = this.doorsTarget;
     this.collisionCooldown = Math.max(0, this.collisionCooldown - dt);
     this.hardBrakeCooldown = Math.max(0, this.hardBrakeCooldown - dt);
-    const steerLimit = 1 / (1 + this.speedKmh * 0.018);
+    const steerLimit = 1 / (1 + this.speedKmh * 0.055);
     this.steering = damp(this.steering, clamp(input.steer, -1, 1) * steerLimit, 5.8, dt);
     const canDrive = this.gear !== 0 && !this.parkingBrake && this.doorAmount < 0.04 && this.condition > 0;
     const reserve = this.config.autonomous && !this.powerConnected;
@@ -435,10 +493,14 @@ export class Trolleybus {
     const yaw = Math.abs(this.speed) > 0.015
       ? (this.speed / this.config.wheelbase) * Math.tan(steeringAngle) * dt
       : 0;
+    // Integrate the rear axle along its old heading, then rebuild the body centre from the new heading.
+    // This preserves the no-slip rear contact patch instead of moving the whole bus sideways.
+    const rearAxlePosition = this.root.position.clone().addScaledVector(this.forward, -this.rearAxleOffset);
+    rearAxlePosition.addScaledVector(this.forward, this.speed * dt);
     this.heading += yaw;
+    this.root.position.copy(rearAxlePosition).addScaledVector(this.forward, this.rearAxleOffset);
     this.root.rotation.y = this.heading;
-    this.root.position.addScaledVector(this.forward, this.speed * dt);
-    this.root.position.y = 0.02;
+    this.root.position.y = 0.005;
     this.odometer += Math.abs(this.speed * dt) / 1000;
     this.acceleration = damp(this.acceleration, (this.speed - previousSpeed) / Math.max(dt, 0.001), 7, dt);
     this.lastSpeed = previousSpeed;
@@ -456,13 +518,13 @@ export class Trolleybus {
     const pitch = clamp(-this.acceleration * 0.009, -0.045, 0.05);
     this.body.rotation.z = damp(this.body.rotation.z, roll, 5, dt);
     this.body.rotation.x = damp(this.body.rotation.x, pitch, 5, dt);
-    this.body.position.y = Math.sin(elapsed * 9) * Math.min(Math.abs(this.speed) * 0.00035, 0.008);
+    this.body.position.y = damp(this.body.position.y, 0, 8, dt);
 
     for (const wheel of this.wheels) {
       wheel.pivot.rotation.y = wheel.front ? -this.steering * 0.56 : 0;
       wheel.pivot.rotation.x += this.speed * dt / 0.5;
     }
-    this.steeringWheel.rotation.z = -this.steering * Math.PI * 2.2;
+    this.steeringWheel.rotation.z = this.steering * Math.PI * 2.2;
 
     const flash = Math.sin(elapsed * Math.PI * 2.4) > 0;
     const signalOn = this.hazards || this.indicator !== 0;
@@ -523,8 +585,8 @@ export class Trolleybus {
   }
 
   getChaseView(distance = 14) {
-    const position = this.root.position.clone().addScaledVector(this.forward, -distance).add(new THREE.Vector3(0, 7.3, 0));
-    const target = this.root.position.clone().addScaledVector(this.forward, 4).add(new THREE.Vector3(0, 1.6, 0));
+    const position = this.root.position.clone().addScaledVector(this.forward, -distance).add(new THREE.Vector3(0, 5.5, 0));
+    const target = this.root.position.clone().addScaledVector(this.forward, 4).add(new THREE.Vector3(0, 1.45, 0));
     return { position, target };
   }
 

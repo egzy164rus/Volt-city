@@ -97,7 +97,7 @@ export function textTexture(text: string, options: {
 }
 
 export function planeLabel(texture: THREE.Texture, width: number, height: number) {
-  const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide, toneMapped: false });
+  const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.FrontSide, toneMapped: false });
   return new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
 }
 

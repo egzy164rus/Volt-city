@@ -582,7 +582,7 @@ export class Game {
       this.traffic.update(dt, this.bus, () => {});
     }
 
-    this.bus.updateVisual(dt, this.elapsed);
+    this.bus.updateVisual(this.state === 'playing' ? simulationDt : dt, this.elapsed);
     this.passengers.update(this.state === 'playing' ? simulationDt : dt, this.elapsed, this.bus.root.position);
     this.world.update(dt, this.camera, this.bus.root.position);
     this.updateCamera(dt);
