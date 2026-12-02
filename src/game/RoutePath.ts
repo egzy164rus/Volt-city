@@ -87,25 +87,54 @@ export class RoutePath {
   nearest(position: THREE.Vector3, hint = -1): NearestPathPoint {
     let bestIndex = 0;
     let bestDistanceSq = Infinity;
+    let bestFraction = 0;
+    const bestPoint = new THREE.Vector3();
+    const bestTangent = new THREE.Vector3(0, 0, 1);
     const check = (i: number) => {
-      const distanceSq = this.points[i].distanceToSquared(position);
+      const start = this.points[i];
+      const end = this.points[(i + 1) % this.points.length];
+      const dx = end.x - start.x;
+      const dz = end.z - start.z;
+      const lengthSq = dx * dx + dz * dz;
+      const fraction = lengthSq > 0
+        ? THREE.MathUtils.clamp(((position.x - start.x) * dx + (position.z - start.z) * dz) / lengthSq, 0, 1)
+        : 0;
+      const x = start.x + dx * fraction;
+      const z = start.z + dz * fraction;
+      const distanceSq = (position.x - x) ** 2 + (position.z - z) ** 2;
       if (distanceSq < bestDistanceSq) {
         bestDistanceSq = distanceSq;
         bestIndex = i;
+        bestFraction = fraction;
+        bestPoint.set(x, 0, z);
+        bestTangent.set(dx, 0, dz).normalize();
       }
     };
-    if (hint >= 0) {
-      // A broad local search is fast and prevents snapping to the opposite side of the loop.
-      for (let offset = -35; offset <= 55; offset++) check((hint + offset + this.points.length) % this.points.length);
-      if (bestDistanceSq > 2500) {
-        bestDistanceSq = Infinity;
-        for (let i = 0; i < this.points.length; i++) check(i);
-      }
-    } else {
+    const searchAll = () => {
+      bestDistanceSq = Infinity;
       for (let i = 0; i < this.points.length; i++) check(i);
-    }
-    const sample = this.sampleAt(bestIndex);
-    return { index: bestIndex, distance: Math.sqrt(bestDistanceSq), ...sample };
+    };
+    if (hint >= 0) {
+      // Search path segments, not sparse vertices: power contact stays stable between route samples.
+      for (let offset = -35; offset <= 55; offset++) check((hint + offset + this.points.length) % this.points.length);
+      if (bestDistanceSq > 2500) searchAll();
+    } else searchAll();
+    const segmentLength = this.cumulative[bestIndex + 1] - this.cumulative[bestIndex];
+    return {
+      index: bestIndex,
+      distance: Math.sqrt(bestDistanceSq),
+      progress: this.cumulative[bestIndex] + segmentLength * bestFraction,
+      point: bestPoint.clone(),
+      tangent: bestTangent.clone()
+    };
+  }
+
+  nearestOffset(position: THREE.Vector3, offset: number, hint = -1, y = 0): NearestPathPoint {
+    const nearest = this.nearest(position, hint);
+    const right = new THREE.Vector3(-nearest.tangent.z, 0, nearest.tangent.x);
+    nearest.point.addScaledVector(right, offset).setY(y);
+    nearest.distance = Math.hypot(position.x - nearest.point.x, position.z - nearest.point.z);
+    return nearest;
   }
 
   offsetPoints(offset: number, y = 0) {

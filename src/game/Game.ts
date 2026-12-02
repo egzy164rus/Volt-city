@@ -369,8 +369,16 @@ export class Game {
     const previousPosition = this.bus.root.position.clone();
     const nearest = this.world.path.nearest(this.bus.root.position, this.pathHint);
     this.pathHint = nearest.index;
-    const contact = this.world.path.nearest(this.bus.contactPoint, this.pathHint);
-    this.bus.powerConnected = contact.distance < 3.35;
+    const hadPower = this.bus.powerConnected;
+    const contactRange = hadPower ? 3.05 : 2.65;
+    const poleContacts = this.bus.getPoleContactPoints().map((position, index) =>
+      this.world.path.nearestOffset(position, index === 0 ? 0.5 : -0.5, this.pathHint, 5.62)
+    );
+    this.bus.powerConnected = poleContacts.every((contact) => contact.distance < contactRange);
+    this.bus.setOverheadContacts(poleContacts.map((contact) => contact.distance < contactRange ? contact.point : null));
+    if (hadPower && !this.bus.powerConnected) {
+      this.ui.toast(this.bus.config.autonomous ? 'Контакт потерян · включён автономный ход' : 'Штанги сошли с проводов · вернитесь под контактную сеть', 'warning');
+    }
     this.bus.offroad = !this.world.isRoad(this.bus.root.position);
     this.bus.updatePhysics(dt, this.currentInput, this.world.grip * (this.bus.offroad ? 0.64 : 1));
 

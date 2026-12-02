@@ -51,6 +51,35 @@ test('route path closes, wraps and finds the nearest point', () => {
   assert.ok(nearest.tangent.length() > 0.99);
 });
 
+test('route projection lands on segments and preserves continuous progress', () => {
+  const path = new RoutePath(ROUTES[0]);
+  const expectedDistance = 47.35;
+  const expected = path.atDistance(expectedDistance);
+  const nearest = path.nearest(expected.point.clone());
+  assert.ok(nearest.distance < 1e-9);
+  assert.ok(Math.abs(nearest.progress - expectedDistance) < 1e-8);
+  assert.ok(nearest.tangent.distanceTo(expected.tangent) < 1e-9);
+});
+
+test('both overhead contacts remain on wires through every route corner', () => {
+  ROUTES.forEach((route) => {
+    const path = new RoutePath(route);
+    let maximumGap = 0;
+    for (let distance = 0; distance < path.length; distance += 4) {
+      const sample = path.atDistance(distance);
+      const right = new THREE.Vector3(-sample.tangent.z, 0, sample.tangent.x);
+      const rear = sample.point.clone().addScaledVector(sample.tangent, -4.7);
+      for (const offset of [-0.5, 0.5]) {
+        const position = rear.clone().addScaledVector(right, offset).setY(5.62);
+        const contact = path.nearestOffset(position, offset, sample.index, 5.62);
+        maximumGap = Math.max(maximumGap, contact.distance);
+        assert.equal(contact.point.y, 5.62);
+      }
+    }
+    assert.ok(maximumGap < 1.1, `${route.id}: overhead gap was ${maximumGap.toFixed(3)} m`);
+  });
+});
+
 test('powered trolleybus accelerates and travels with physical inertia', () => {
   const bus = readyBus();
   for (let i = 0; i < 600; i++) bus.updatePhysics(1 / 60, throttle, 1);
@@ -141,6 +170,19 @@ test('visual steering wheel and front wheels follow right input', () => {
   internals.wheels.forEach((wheel) => {
     const contact = bus.root.position.y + wheel.pivot.position.y - 0.5;
     assert.ok(Math.abs(contact - 0.005) < 0.0001, 'tyres must touch the road surface');
+  });
+});
+
+test('pole shoes stay attached to their world-space overhead targets', () => {
+  const bus = readyBus();
+  const targets = bus.getPoleContactPoints();
+  bus.setOverheadContacts(targets);
+  bus.updateVisual(1 / 60, 1);
+  const internals = bus as unknown as { poleShoes: THREE.Mesh[] };
+  bus.root.updateMatrixWorld(true);
+  internals.poleShoes.forEach((shoe, index) => {
+    const world = shoe.getWorldPosition(new THREE.Vector3());
+    assert.ok(world.distanceTo(targets[index]) < 1e-8, `pole ${index} missed its wire`);
   });
 });
 

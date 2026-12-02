@@ -380,6 +380,7 @@ export class UI {
   }
 
   updateHUD(data: HUDData, input: { throttle: number; brake: number }) {
+    document.getElementById('game-ui')!.classList.toggle('cabin-camera', data.cameraMode === 1);
     const now = performance.now();
     document.getElementById('hud-speed')!.textContent = String(Math.round(data.bus.speedKmh));
     (document.getElementById('speed-arc') as unknown as SVGPathElement).style.strokeDashoffset = String(100 - clamp(data.bus.speedKmh / 80 * 100, 0, 100));

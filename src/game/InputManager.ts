@@ -127,6 +127,9 @@ export class InputManager {
     this.brakePointer = null;
     this.throttle = 0;
     this.brake = 0;
+    this.wheelAngle = 0;
+    this.wheelLastAngle = 0;
+    if (this.wheelVisual) this.wheelVisual.style.transform = 'rotate(0deg)';
     document.querySelectorAll('.pedal').forEach((element) => {
       element.classList.remove('pressed');
       (element as HTMLElement).style.setProperty('--pedal-value', '0%');

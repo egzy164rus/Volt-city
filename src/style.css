@@ -230,6 +230,9 @@ button svg, svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .traction-bar { width: 134px; display: flex; align-items: center; gap: 5px; color: #78908b; font-size: 5px; }
 .traction-bar > div { height: 3px; flex: 1; background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden; }
 .traction-bar i { display: block; width: 0; height: 100%; background: var(--mint); }.traction-bar .brake i { background: #ec7966; }
+.game-ui.cabin-camera .center-console { opacity: 0; visibility: hidden; pointer-events: none; }
+.game-ui.cabin-camera .steering-control { opacity: .78; transition: opacity .18s; }
+.game-ui.cabin-camera .steering-control:active { opacity: 1; }
 
 .drive-controls { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(19px, env(safe-area-inset-bottom)); width: calc(174px * var(--control-scale)); }
 .gear-selector { display: flex; width: 70%; margin: 0 auto 7px 0; padding: 3px; border-radius: 10px; border: 1px solid var(--line); background: rgba(10,24,27,.8); }

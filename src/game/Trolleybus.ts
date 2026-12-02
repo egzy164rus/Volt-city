@@ -42,6 +42,8 @@ export class Trolleybus {
   private wheels: { pivot: THREE.Group; front: boolean }[] = [];
   private doorPanels: DoorPanel[] = [];
   private poles: THREE.Mesh[] = [];
+  private poleShoes: THREE.Mesh[] = [];
+  private poleTargets: (THREE.Vector3 | null)[] = [null, null];
   private headlights: THREE.MeshStandardMaterial[] = [];
   private indicators: THREE.MeshStandardMaterial[] = [];
   private headlamps: THREE.SpotLight[] = [];
@@ -280,11 +282,16 @@ export class Trolleybus {
     const dashData = canvasTexture(512, 220, () => {});
     this.dash = dashData;
     const dashScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.31), new THREE.MeshBasicMaterial({ map: dashData.texture, toneMapped: false }));
-    dashScreen.position.set(0.59, 1.65, l / 2 - 0.99);
+    dashScreen.position.set(0.59, 1.75, l / 2 - 0.99);
     dashScreen.rotation.set(-0.13, Math.PI, 0);
     this.body.add(dashScreen);
 
-    this.steeringWheel.position.set(0.63, 1.66, l / 2 - 1.28);
+    const steeringColumn = cylinderBetween(
+      new THREE.Vector3(0.63, 1.39, l / 2 - 0.88),
+      new THREE.Vector3(0.63, 1.51, l / 2 - 1.26), 0.045, dark, 10
+    );
+    this.body.add(steeringColumn);
+    this.steeringWheel.position.set(0.63, 1.52, l / 2 - 1.28);
     this.steeringWheel.rotation.x = -0.36;
     const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.035, 10, 32), dark);
     this.steeringWheel.add(wheel);
@@ -349,6 +356,7 @@ export class Trolleybus {
       const shoe = box(0.22, 0.07, 0.38, dark, 0.025);
       shoe.position.copy(end);
       this.visualRoot.add(shoe);
+      this.poleShoes.push(shoe);
     }
 
     this.body.traverse((object) => {
@@ -420,6 +428,8 @@ export class Trolleybus {
     this.condition = 100;
     this.offroad = false;
     this.pneumaticPressure = 7.8;
+    this.powerConnected = true;
+    this.poleTargets = [null, null];
   }
 
   private get rearAxleOffset() {
@@ -436,6 +446,14 @@ export class Trolleybus {
 
   get contactPoint() {
     return this.root.position.clone().addScaledVector(this.forward, -4.7);
+  }
+
+  getPoleContactPoints() {
+    return [1, -1].map((side) => this.contactPoint.clone().addScaledVector(this.right, side * 0.5).setY(5.62));
+  }
+
+  setOverheadContacts(targets: readonly (THREE.Vector3 | null)[]) {
+    this.poleTargets = [targets[0]?.clone() ?? null, targets[1]?.clone() ?? null];
   }
 
   get speedKmh() {
@@ -543,9 +561,12 @@ export class Trolleybus {
     this.poles.forEach((pole, index) => {
       const side = index === 0 ? -1 : 1;
       const start = new THREE.Vector3(side * 0.42, poleStartY, -0.3);
-      const contactLift = this.powerConnected ? 0 : -0.18;
-      const end = new THREE.Vector3(side * 0.5 - this.steering * 0.18, 5.62 + contactLift, -4.75);
+      const target = this.poleTargets[index];
+      const end = target
+        ? this.visualRoot.worldToLocal(target.clone())
+        : new THREE.Vector3(side * 0.5, this.powerConnected ? 5.62 : 5.38, -4.75);
       updateCylinderBetween(pole, start, end);
+      this.poleShoes[index].position.copy(end);
     });
 
     this.updateDashboard(elapsed);
@@ -579,8 +600,8 @@ export class Trolleybus {
   }
 
   getCabinView() {
-    const position = this.visualRoot.localToWorld(new THREE.Vector3(0.63, 2.18, this.config.length / 2 - 2.02));
-    const target = this.visualRoot.localToWorld(new THREE.Vector3(0.5, 1.95, this.config.length / 2 + 15));
+    const position = this.visualRoot.localToWorld(new THREE.Vector3(0.63, 2.04, this.config.length / 2 - 2.02));
+    const target = this.visualRoot.localToWorld(new THREE.Vector3(0.5, 1.38, this.config.length / 2 + 15));
     return { position, target };
   }
 
