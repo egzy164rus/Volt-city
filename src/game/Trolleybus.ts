@@ -205,6 +205,23 @@ export class Trolleybus {
         const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.345, 12), dark);
         cap.rotation.z = Math.PI / 2;
         pivot.add(cap);
+        // Asymmetric tread and raised spokes make real wheel rotation visible instead of "gliding".
+        for (let treadIndex = 0; treadIndex < 14; treadIndex++) {
+          const angle = treadIndex / 14 * Math.PI * 2;
+          const tread = box(0.355, 0.045, 0.12, rubber, 0.008);
+          tread.position.set(0, Math.cos(angle) * 0.477, Math.sin(angle) * 0.477);
+          tread.rotation.x = angle;
+          pivot.add(tread);
+        }
+        for (let spokeIndex = 0; spokeIndex < 5; spokeIndex++) {
+          const angle = spokeIndex / 5 * Math.PI * 2;
+          const spoke = box(0.345, 0.055, 0.21, rim, 0.01);
+          spoke.position.set(0, -Math.sin(angle) * 0.105, Math.cos(angle) * 0.105);
+          spoke.rotation.x = angle;
+          pivot.add(spoke);
+        }
+        // Batch within the animated pivot: visual detail adds no extra draw calls per tread block.
+        mergeStaticMeshes(pivot, true);
         this.body.add(pivot);
         this.wheels.push({ pivot, front: z === frontAxleZ });
       }
@@ -417,7 +434,7 @@ export class Trolleybus {
   reset(position: THREE.Vector3, tangent: THREE.Vector3) {
     this.root.position.copy(position).setY(0.005);
     this.heading = Math.atan2(tangent.x, -tangent.z);
-    this.root.rotation.y = this.heading;
+    this.root.rotation.y = -this.heading;
     this.speed = 0;
     this.steering = 0;
     this.gear = 0;
@@ -517,7 +534,7 @@ export class Trolleybus {
     rearAxlePosition.addScaledVector(this.forward, this.speed * dt);
     this.heading += yaw;
     this.root.position.copy(rearAxlePosition).addScaledVector(this.forward, this.rearAxleOffset);
-    this.root.rotation.y = this.heading;
+    this.root.rotation.y = -this.heading;
     this.root.position.y = 0.005;
     this.odometer += Math.abs(this.speed * dt) / 1000;
     this.acceleration = damp(this.acceleration, (this.speed - previousSpeed) / Math.max(dt, 0.001), 7, dt);

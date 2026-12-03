@@ -151,6 +151,12 @@ test('right steering turns toward the vehicle right side', () => {
   for (let i = 0; i < 60; i++) bus.updatePhysics(1 / 60, { steer: 1, throttle: 0, brake: 0 }, 1);
   assert.ok(bus.heading > initialHeading);
   assert.ok(bus.forward.x < 0, 'northbound bus must turn toward negative X in this world');
+  bus.root.updateMatrixWorld(true);
+  const bodyRotation = bus.body.getWorldQuaternion(new THREE.Quaternion());
+  const visualForward = new THREE.Vector3(0, 0, 1).applyQuaternion(bodyRotation);
+  const visualRight = new THREE.Vector3(-1, 0, 0).applyQuaternion(bodyRotation);
+  assert.ok(visualForward.distanceTo(bus.forward) < 1e-8, '3D body must face the physical direction of travel');
+  assert.ok(visualRight.distanceTo(bus.right) < 1e-8, '3D right side must match physical right during a turn');
 });
 
 test('turning has no sideways slip at the rear axle', () => {
@@ -195,10 +201,27 @@ test('visual steering wheel and front wheels follow right input', () => {
     const wheelForward = new THREE.Vector3(0, 0, 1).applyQuaternion(wheel.pivot.getWorldQuaternion(new THREE.Quaternion()));
     assert.ok(wheelForward.dot(bus.right) > 0, 'front tyre must point toward the vehicle right');
   });
+  internals.wheels.filter((wheel) => !wheel.front).forEach((wheel) => {
+    assert.equal(wheel.pivot.rotation.y, 0, 'rear axle must never steer');
+  });
   internals.wheels.forEach((wheel) => {
     const contact = bus.root.position.y + wheel.pivot.position.y - 0.5;
     assert.ok(Math.abs(contact - 0.005) < 0.0001, 'tyres must touch the road surface');
   });
+});
+
+test('visible wheels roll by travelled distance without free spinning', () => {
+  const bus = readyBus();
+  const internals = bus as unknown as { wheels: { pivot: THREE.Group; front: boolean }[] };
+  const wheel = internals.wheels[0].pivot;
+  bus.updateVisual(0.5, 0);
+  assert.equal(wheel.rotation.x, 0);
+  bus.speed = 3;
+  bus.updateVisual(0.25, 0.5);
+  assert.ok(Math.abs(wheel.rotation.x - 1.5) < 1e-9, '0.75 m travelled must rotate a 0.5 m tyre by 1.5 rad');
+  bus.speed = -2;
+  bus.updateVisual(0.25, 1);
+  assert.ok(Math.abs(wheel.rotation.x - 0.5) < 1e-9, 'reverse must rotate tyres backwards');
 });
 
 test('pole shoes stay attached to their world-space overhead targets', () => {

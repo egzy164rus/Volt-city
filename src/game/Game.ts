@@ -407,7 +407,7 @@ export class Game {
     if (this.world.collides(this.bus.root.position, this.bus.config.width / 2, this.bus.config.length / 2 - 0.12, this.bus.heading)) {
       this.bus.root.position.copy(previousPosition);
       this.bus.heading = previousHeading;
-      this.bus.root.rotation.y = previousHeading;
+      this.bus.root.rotation.y = -previousHeading;
       if (this.bus.collisionCooldown <= 0) {
         this.bus.speed *= -0.08;
         this.bus.condition = Math.max(0, this.bus.condition - 2);
@@ -547,7 +547,10 @@ export class Game {
     } else if (this.cameraMode === 2) {
       this.camera.clearViewOffset();
       view = this.bus.getOrbitView(1.34);
-      view.position.copy(this.bus.root.position).add(new THREE.Vector3(11, 4.6, -6).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.bus.heading));
+      view.position.copy(this.bus.root.position)
+        .addScaledVector(this.bus.right, 11)
+        .addScaledVector(this.bus.forward, 6)
+        .add(new THREE.Vector3(0, 4.6, 0));
       view.target.copy(this.bus.root.position).add(new THREE.Vector3(0, 1.5, 0));
     } else {
       this.camera.clearViewOffset();
@@ -635,7 +638,7 @@ export class Game {
     this.audio.update(dt, this.bus.speedKmh, this.currentInput.throttle, this.bus.powerConnected, this.bus.hazards || this.bus.indicator !== 0);
     if (this.debug) {
       const info = this.renderer.info.render;
-      this.ui.setDebug(`FPS ${this.fps.toFixed(0)}\nDraw calls ${info.calls}\nTriangles ${info.triangles.toLocaleString()}\nSpeed ${this.bus.speedKmh.toFixed(1)} km/h\nPower ${this.bus.powerConnected ? '600V' : 'OFF'}\nPosition ${this.bus.root.position.x.toFixed(0)}, ${this.bus.root.position.z.toFixed(0)}`, true);
+      this.ui.setDebug(`FPS ${this.fps.toFixed(0)}\nDraw calls ${info.calls}\nTriangles ${info.triangles.toLocaleString()}\nSpeed ${this.bus.speedKmh.toFixed(1)} km/h\nSteer ${this.currentInput.steer.toFixed(2)} · Heading ${(this.bus.heading * 180 / Math.PI).toFixed(0)}°\nPower ${this.bus.powerConnected ? '600V' : 'OFF'}\nPosition ${this.bus.root.position.x.toFixed(0)}, ${this.bus.root.position.z.toFixed(0)}`, true);
     } else this.ui.setDebug('', false);
     this.renderer.render(this.scene, this.camera);
   };
