@@ -60,6 +60,8 @@ export class Game {
   private frameCount = 0;
   private fpsTimer = 0;
   private minimapTimer = 0;
+  private viewportWidth = 0;
+  private viewportHeight = 0;
 
   constructor(private ui: UI) {
     this.route = ROUTES.find((route) => route.id === this.save.data.selectedRoute) ?? ROUTES[0];
@@ -93,9 +95,9 @@ export class Game {
     this.renderer.toneMappingExposure = 1.06;
     this.renderer.shadowMap.enabled = this.save.data.settings.quality !== 'low';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.08, 1500);
+    this.camera = new THREE.PerspectiveCamera(58, 1, 0.08, 1500);
+    this.resize();
 
     this.assets = await new AssetManager().load((progress, label) => this.ui.setLoading(progress * 0.72, label));
     this.ui.setLoading(0.78, 'Строим городские кварталы');
@@ -136,6 +138,10 @@ export class Game {
     this.input.bindPedal(document.getElementById('throttle-pedal')!, 'throttle');
     this.input.bindPedal(document.getElementById('brake-pedal')!, 'brake');
     window.addEventListener('resize', () => this.resize());
+    window.addEventListener('orientationchange', () => this.resize());
+    window.visualViewport?.addEventListener('resize', () => this.resize());
+    screen.orientation?.addEventListener('change', () => this.resize());
+    document.addEventListener('fullscreenchange', () => this.resize());
     window.addEventListener('keydown', (event) => {
       if ((event.target as HTMLElement).matches('input')) return;
       if (event.repeat && !['KeyH'].includes(event.code)) return;
@@ -159,9 +165,18 @@ export class Game {
   }
 
   private resize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight;
+    if (!this.renderer || !this.camera) return;
+    const canvas = this.renderer.domElement;
+    // CSS owns the display size; the drawing buffer follows its actual layout size.
+    // Some Android/PWA rotations do not deliver resize, so the loop also checks these values.
+    const width = Math.max(1, Math.round(canvas.clientWidth || window.innerWidth));
+    const height = Math.max(1, Math.round(canvas.clientHeight || window.innerHeight));
+    if (width === this.viewportWidth && height === this.viewportHeight) return;
+    this.viewportWidth = width;
+    this.viewportHeight = height;
+    this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setSize(width, height, false);
     this.applyQuality(this.save.data.settings.quality);
   }
 
@@ -206,7 +221,7 @@ export class Game {
     this.ui.toast(`Маршрут ${this.route.number} · выезжаем из депо`);
     this.audio.chime();
     if (matchMedia('(pointer: coarse)').matches && screen.orientation?.lock) {
-      screen.orientation.lock('landscape').catch(() => {});
+      screen.orientation.lock('landscape').catch(() => {}).finally(() => this.resize());
     }
   }
 
@@ -518,7 +533,7 @@ export class Game {
   private updateCamera(dt: number) {
     let view: { position: THREE.Vector3; target: THREE.Vector3 };
     if (this.state === 'menu' || this.state === 'loading') {
-      this.camera.setViewOffset(window.innerWidth, window.innerHeight, -window.innerWidth * 0.16, 0, window.innerWidth, window.innerHeight);
+      this.camera.setViewOffset(this.viewportWidth, this.viewportHeight, -this.viewportWidth * 0.16, 0, this.viewportWidth, this.viewportHeight);
       view = this.bus.getOrbitView(-1.08 + Math.sin(this.elapsed * 0.11) * 0.055);
       view.position.y = this.bus.root.position.y + 4.1;
     } else if (this.cameraMode === 1) {
@@ -581,6 +596,7 @@ export class Game {
 
   private loop = (timestamp?: number) => {
     requestAnimationFrame(this.loop);
+    this.resize();
     this.clock.update(timestamp);
     const rawDt = this.clock.getDelta();
     const dt = Math.min(rawDt, 0.1);

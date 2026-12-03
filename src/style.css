@@ -200,7 +200,7 @@ button svg, svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .left-tools { position: absolute; left: max(18px, env(safe-area-inset-left)); top: 88px; display: flex; flex-direction: column; gap: 7px; }
 .tool-button { width: 57px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; border: 1px solid var(--line); background: rgba(11, 26, 29, .75); backdrop-filter: blur(10px); color: #a8bab6; }
 .tool-button svg { width: 18px; }.tool-button span { font-size: 7px; }.tool-button.active { color: var(--mint); border-color: rgba(107,227,184,.4); background: rgba(29, 69, 57, .78); }
-.right-tools { position: absolute; right: max(203px, calc(env(safe-area-inset-right) + 203px)); bottom: max(23px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 7px; align-items: stretch; }
+.right-tools { position: absolute; right: max(calc(32px + 174px * var(--control-scale)), calc(env(safe-area-inset-right) + 32px + 174px * var(--control-scale))); bottom: max(23px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 7px; align-items: stretch; }
 .indicator-pair { display: flex; gap: 5px; }
 .indicator-pair button { width: 42px; height: 35px; display: grid; place-items: center; background: rgba(11,26,29,.78); border: 1px solid var(--line); border-radius: 10px; }
 .indicator-pair svg { width: 16px; }.indicator-pair button.active { color: #ffc45c; border-color: #d99e40; background: rgba(103,70,24,.7); animation: indicatorBlink .72s infinite; }
@@ -282,7 +282,7 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 15px; heigh
 
 .left-handed .steering-control { left: auto; right: max(22px, env(safe-area-inset-right)); }
 .left-handed .drive-controls { right: auto; left: max(20px, env(safe-area-inset-left)); }
-.left-handed .right-tools { right: auto; left: max(203px, calc(env(safe-area-inset-left) + 203px)); }
+.left-handed .right-tools { right: auto; left: max(calc(32px + 174px * var(--control-scale)), calc(env(safe-area-inset-left) + 32px + 174px * var(--control-scale))); }
 .left-handed .left-tools { left: auto; right: max(18px, env(safe-area-inset-right)); }
 
 @keyframes livePulse { 50% { opacity: .35; box-shadow: 0 0 3px var(--mint); } }
@@ -309,7 +309,9 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 15px; heigh
   .menu-content h1 { letter-spacing: -1.7px; }.menu-lead br { display: none; }.menu-stats { gap: 18px; }.selection-card { width: 245px; }.menu-bottom-cards { right: 20px; }.city-status { display: none; }
   .vehicle-list { grid-template-columns: repeat(4, minmax(190px, 1fr)); }.panel-screen { overflow-x: auto; }.route-hud { padding-right: 9px; }.route-hud small { display: none; }.route-hud b { max-width: 80px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .next-stop-card { min-width: 285px; }.next-stop-card .schedule-good, .next-stop-card .schedule-late { display: none; }.vehicle-status .status-chip:nth-child(2) { display: none; }
-  .right-tools { right: 179px; }.left-handed .right-tools { left: 179px; right: auto; }.drive-controls { width: calc(154px * var(--control-scale)); }.pedal { width: calc(61px * var(--control-scale)); }.pedals { gap: 9px; }
+  .right-tools { right: max(calc(26px + 154px * var(--control-scale)), calc(env(safe-area-inset-right) + 26px + 154px * var(--control-scale))); }
+  .left-handed .right-tools { left: max(calc(26px + 154px * var(--control-scale)), calc(env(safe-area-inset-left) + 26px + 154px * var(--control-scale))); right: auto; }
+  .drive-controls { width: calc(154px * var(--control-scale)); }.pedal { width: calc(61px * var(--control-scale)); }.pedals { gap: 9px; }
   .center-console { transform: translateX(-50%) scale(.88); transform-origin: bottom center; }
 }
 
