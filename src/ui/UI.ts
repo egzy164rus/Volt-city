@@ -73,6 +73,7 @@ export class UI {
 
   constructor(private app: HTMLElement) {
     app.innerHTML = this.template();
+    document.getElementById('app-version')!.textContent = `${__APP_VERSION__} · ${__BUILD_ID__}`;
     createIcons({ icons: iconSet, attrs: { 'stroke-width': 1.8 } });
     this.bindStaticEvents();
   }
@@ -124,7 +125,7 @@ export class UI {
           <button class="selection-card" id="routes-button"><div class="selection-icon blue"><i data-lucide="map"></i></div><div><small>ТЕКУЩИЙ МАРШРУТ</small><b id="menu-route-name">01 · Центральная</b><span id="menu-route-spec">6 остановок · 1,4 км</span></div><i data-lucide="chevron-right"></i></button>
           <div class="city-status"><span class="live-dot"></span><div><small>ГОРОД ОНЛАЙН</small><b id="menu-season">Лето · 16:30</b></div><i data-lucide="cloud-sun"></i></div>
         </div>
-        <footer class="menu-footer"><span>VOLT TRANSPORT SYSTEMS</span><span>ВЕРСИЯ 1.0 · PWA</span></footer>
+        <footer class="menu-footer"><span>VOLT TRANSPORT SYSTEMS</span><span>ВЕРСИЯ <b id="app-version"></b> · PWA · <button class="app-update" type="button">ОБНОВИТЬ</button></span></footer>
       </section>
 
       <section id="garage-screen" class="screen panel-screen hidden">
@@ -171,7 +172,7 @@ export class UI {
           <div id="steering-wheel" class="steering-wheel">
             <div class="wheel-rim"></div><div class="wheel-spoke s1"></div><div class="wheel-spoke s2"></div><div class="wheel-spoke s3"></div><div class="wheel-hub"><i data-lucide="zap"></i></div>
           </div>
-          <span class="control-caption">РУЛЬ</span>
+          <span class="control-caption" id="steering-direction">РУЛЬ</span>
         </div>
 
         <div class="center-console">
@@ -199,7 +200,7 @@ export class UI {
       <div id="settings-modal" class="modal-backdrop hidden"><div class="modal settings-modal"><header><div><small>СИСТЕМА</small><h2>Настройки</h2></div><button class="icon-button" data-close-modal><i data-lucide="x"></i></button></header><div class="settings-grid">
         <section><h3><i data-lucide="calendar-days"></i> Город и погода</h3><label>Сезон</label><div class="segmented four" id="season-options"><button data-value="spring"><i data-lucide="leaf"></i>Весна</button><button data-value="summer"><i data-lucide="sun"></i>Лето</button><button data-value="autumn"><i data-lucide="trees"></i>Осень</button><button data-value="winter"><i data-lucide="snowflake"></i>Зима</button></div><label>Осадки</label><div class="segmented" id="weather-options"><button data-value="clear"><i data-lucide="sun"></i>Ясно</button><button data-value="rain"><i data-lucide="cloud-rain"></i>Дождь</button><button data-value="snow"><i data-lucide="snowflake"></i>Снег</button></div><label class="range-label">Время суток <b id="time-value">16:30</b></label><input id="time-setting" type="range" min="0" max="23.99" step="0.1" value="16.5"></section>
         <section><h3><i data-lucide="monitor-cog"></i> Графика и звук</h3><label>Качество</label><div class="segmented" id="quality-options"><button data-value="low">Низкое</button><button data-value="medium">Среднее</button><button data-value="high">Высокое</button></div><label class="range-label">Общая громкость <b id="volume-value">65%</b></label><input id="volume-setting" type="range" min="0" max="1" step="0.05" value="0.65"><h3 class="settings-subhead"><i data-lucide="steering-wheel"></i> Управление</h3><label class="range-label">Чувствительность руля <b id="sensitivity-value">100%</b></label><input id="sensitivity-setting" type="range" min="0.5" max="1.6" step="0.1" value="1"><label class="range-label">Масштаб кнопок <b id="scale-value">100%</b></label><input id="scale-setting" type="range" min="0.8" max="1.25" step="0.05" value="1"></section>
-      </div><div class="toggle-row"><div><b>Автовозврат руля</b><span>Плавно возвращать колёса в прямое положение</span></div><button id="autocenter-toggle" class="toggle active"><i></i></button></div><div class="toggle-row"><div><b>Режим левши</b><span>Поменять местами руль и педали</span></div><button id="lefthand-toggle" class="toggle"><i></i></button></div><footer><span>Настройки сохраняются автоматически</span><button class="primary-button small" data-close-modal>Готово</button></footer></div></div>
+      </div><div class="toggle-row"><div><b>Автовозврат руля</b><span>Плавно возвращать колёса в прямое положение</span></div><button id="autocenter-toggle" class="toggle active"><i></i></button></div><div class="toggle-row"><div><b>Режим левши</b><span>Поменять местами руль и педали</span></div><button id="lefthand-toggle" class="toggle"><i></i></button></div><footer><span>Настройки сохраняются автоматически</span><button class="text-button app-update" type="button">Обновить игру</button><button class="primary-button small" data-close-modal>Готово</button></footer></div></div>
 
       <div id="help-modal" class="modal-backdrop hidden"><div class="modal help-modal"><header><div><small>ПЕРВАЯ СМЕНА</small><h2>Как водить троллейбус</h2></div><button class="icon-button" data-close-modal><i data-lucide="x"></i></button></header><div class="help-steps"><div><span>01</span><i data-lucide="power"></i><section><b>Подготовьте троллейбус</b><p>Выберите передачу <strong>D</strong>, отпустите ручник и плавно нажмите педаль тяги. Штанги должны находиться под проводами.</p></section></div><div><span>02</span><i data-lucide="map-pin"></i><section><b>Обслуживайте остановки</b><p>Остановитесь в светящейся зоне, полностью затормозите и нажмите «Двери». Посадка и высадка начнутся автоматически.</p></section></div><div><span>03</span><i data-lucide="zap"></i><section><b>Следите за контактной сетью</b><p>Вне проводов тяга отключается. Модели с автономным ходом продолжат движение медленно, классика будет двигаться по инерции.</p></section></div><div><span>04</span><i data-lucide="star"></i><section><b>Берегите пассажиров</b><p>Плавно разгоняйтесь и тормозите. Соблюдайте скорость, светофоры и расписание — это повышает доход и рейтинг.</p></section></div></div><div class="keymap"><span><kbd>W / S</kbd> Тяга / тормоз</span><span><kbd>A / D</kbd> Руль</span><span><kbd>E</kbd> Двери</span><span><kbd>C</kbd> Камера</span><span><kbd>Space</kbd> Ручник</span><span><kbd>L</kbd> Фары</span></div><button class="primary-button" data-close-modal>Понятно, за руль</button></div></div>
 
@@ -212,6 +213,9 @@ export class UI {
 
   private bindStaticEvents() {
     const click = (id: string, callback: () => void) => document.getElementById(id)?.addEventListener('click', callback);
+    document.querySelectorAll('.app-update').forEach((button) => button.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('volt-check-update'));
+    }));
     click('start-button', () => this.actions?.start());
     click('garage-button', () => this.showPanel('garage-screen'));
     click('routes-button', () => this.showPanel('routes-screen'));
@@ -379,8 +383,9 @@ export class UI {
     createIcons({ icons: iconSet });
   }
 
-  updateHUD(data: HUDData, input: { throttle: number; brake: number }) {
+  updateHUD(data: HUDData, input: { throttle: number; brake: number; steer: number }) {
     document.getElementById('game-ui')!.classList.toggle('cabin-camera', data.cameraMode === 1);
+    document.getElementById('steering-direction')!.textContent = Math.abs(input.steer) < 0.04 ? 'РУЛЬ' : input.steer > 0 ? 'РУЛЬ · ПРАВО' : 'РУЛЬ · ЛЕВО';
     const now = performance.now();
     document.getElementById('hud-speed')!.textContent = String(Math.round(data.bus.speedKmh));
     (document.getElementById('speed-arc') as unknown as SVGPathElement).style.strokeDashoffset = String(100 - clamp(data.bus.speedKmh / 80 * 100, 0, 100));
@@ -525,5 +530,13 @@ export class UI {
   setInstallAvailable(available: boolean) {
     this.installAvailable = available;
     document.getElementById('install-button')?.classList.toggle('install-highlight', available);
+  }
+
+  setUpdateAvailable(available: boolean) {
+    document.querySelectorAll('.app-update').forEach((element) => {
+      const button = element as HTMLButtonElement;
+      button.classList.toggle('update-available', available);
+      if (available) button.textContent = 'ОБНОВИТЬ!';
+    });
   }
 }
