@@ -260,7 +260,7 @@ export class Trolleybus {
     this.body.add(ceiling);
     for (let z = -l / 2 + 2.2; z < l / 2 - 2.5; z += 1.55) {
       for (const side of [-1, 1]) {
-        if (side === 1 && doorPositions.some((doorZ) => Math.abs(doorZ - z) < 0.9)) continue;
+        if (side === -1 && doorPositions.some((doorZ) => Math.abs(doorZ - z) < 0.9)) continue;
         const seat = box(0.56, 0.16, 0.58, seatMat, 0.08);
         seat.position.set(side * 0.78, 1.05, z);
         this.body.add(seat);

@@ -6,6 +6,7 @@ import { AudioEngine } from './AudioEngine';
 import { InputManager } from './InputManager';
 import { PassengerSystem } from './Passengers';
 import { SaveManager } from './SaveManager';
+import { evaluateStopAlignment } from './StopRules';
 import { TrafficSystem } from './Traffic';
 import { Trolleybus, type DriveInput } from './Trolleybus';
 import { World, type StopData } from './World';
@@ -18,6 +19,7 @@ interface Exchange {
   alighting: number;
   duration: number;
   elapsed: number;
+  bonus: number;
 }
 
 export class Game {
@@ -292,6 +294,10 @@ export class Game {
   }
 
   private toggleDoors() {
+    if (this.exchange) {
+      this.ui.toast('Дождитесь окончания посадки и высадки', 'warning');
+      return;
+    }
     if (!this.bus.toggleDoors()) {
       this.ui.toast('Для открытия дверей полностью остановитесь', 'warning');
       return;
@@ -367,6 +373,7 @@ export class Game {
 
   private updatePhysics(dt: number) {
     const previousPosition = this.bus.root.position.clone();
+    const previousHeading = this.bus.heading;
     const nearest = this.world.path.nearest(this.bus.root.position, this.pathHint);
     this.pathHint = nearest.index;
     const hadPower = this.bus.powerConnected;
@@ -382,8 +389,10 @@ export class Game {
     this.bus.offroad = !this.world.isRoad(this.bus.root.position);
     this.bus.updatePhysics(dt, this.currentInput, this.world.grip * (this.bus.offroad ? 0.64 : 1));
 
-    if (this.world.collides(this.bus.root.position, 1.35)) {
+    if (this.world.collides(this.bus.root.position, this.bus.config.width / 2, this.bus.config.length / 2 - 0.12, this.bus.heading)) {
       this.bus.root.position.copy(previousPosition);
+      this.bus.heading = previousHeading;
+      this.bus.root.rotation.y = previousHeading;
       if (this.bus.collisionCooldown <= 0) {
         this.bus.speed *= -0.08;
         this.bus.condition = Math.max(0, this.bus.condition - 2);
@@ -432,13 +441,15 @@ export class Game {
       if (progress >= 1) {
         this.bus.onboard = Math.max(0, this.bus.onboard - this.exchange.alighting + this.exchange.boarding);
         this.totalPassengers += this.exchange.boarding;
-        this.shiftEarnings += this.exchange.boarding * 110;
+        const stopBonus = this.exchange.bonus;
+        this.shiftEarnings += this.exchange.boarding * 110 + stopBonus;
         this.passengers.setOnboard(this.bus.onboard);
         this.exchange.stop.serviced = true;
         this.exchange.stop.marker.material.color.set(0x5f7570);
         this.exchange = null;
         this.audio.chime();
-        this.ui.updateStopAction(true, 'Посадка завершена', 'Закройте двери и продолжите маршрут', 1);
+        this.ui.updateStopAction(true, 'Посадка завершена', stopBonus ? `Точная остановка · +${stopBonus} ₽ · закройте двери` : 'Закройте двери и продолжите маршрут', 1);
+        if (stopBonus) this.ui.toast(`Точная остановка · +${stopBonus} ₽`);
       }
       return;
     }
@@ -459,11 +470,22 @@ export class Game {
     }
 
     if (distance < 42) {
+      const alignment = evaluateStopAlignment(this.bus.root.position, stop.position, stop.tangent);
       if (distance < 17 && this.bus.speedKmh < 0.8) {
-        if (this.bus.doorsOpen) {
+        if (!alignment.canBoard) {
+          const title = alignment.longitudinalError > 8.5
+            ? alignment.longitudinal > 0 ? 'Остановка позади · аккуратно сдайте назад' : 'Подайте немного вперёд'
+            : 'Выровняйтесь в светящейся остановочной зоне';
+          const subtitle = alignment.lateralError > 3.8
+            ? alignment.lateral > 0 ? 'Сместитесь левее к центру полосы' : 'Сместитесь правее к остановке'
+            : 'Центр кузова должен находиться внутри разметки';
+          this.ui.updateStopAction(true, title, subtitle);
+        } else if (this.bus.doorsOpen && this.bus.doorAmount > 0.92) {
           const result = this.passengers.beginExchange(stop, this.bus, this.bus.onboard);
-          this.exchange = { stop, ...result, elapsed: 0 };
-          this.ui.updateStopAction(true, 'Открываем двери', `${stop.waiting} пассажиров на остановке`, 0);
+          this.exchange = { stop, ...result, elapsed: 0, bonus: alignment.bonus };
+          this.ui.updateStopAction(true, 'Идёт посадка и высадка', `${stop.waiting} пассажиров на остановке`, 0);
+        } else if (this.bus.doorsOpen) {
+          this.ui.updateStopAction(true, 'Двери открываются', 'Посадка начнётся после полного открытия створок');
         } else {
           this.ui.updateStopAction(true, 'Откройте двери для посадки', `${stop.waiting} пассажиров ожидают · кнопка E`);
         }

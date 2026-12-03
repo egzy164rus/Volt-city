@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { ROUTES, VEHICLES } from '../src/data/config';
 import { RoutePath } from '../src/game/RoutePath';
+import { vehicleIntersectsBox, vehicleOutsideBounds } from '../src/game/Collision';
+import { evaluateStopAlignment } from '../src/game/StopRules';
 import { Trolleybus } from '../src/game/Trolleybus';
 
 // CanvasTextures only need this small 2D surface during headless physics tests.
@@ -49,6 +51,32 @@ test('route path closes, wraps and finds the nearest point', () => {
   const nearest = path.nearest(sample.point);
   assert.ok(nearest.distance < 3.1);
   assert.ok(nearest.tangent.length() > 0.99);
+});
+
+test('vehicle collision uses the full oriented body, including front overhang', () => {
+  const frontWall = { minX: -3, maxX: 3, minZ: -7, maxZ: -5.5 };
+  assert.equal(vehicleIntersectsBox({ x: 0, z: 0 }, 0, 1.25, 6, frontWall), true);
+  assert.equal(vehicleIntersectsBox({ x: 0, z: 2 }, 0, 1.25, 1.35, frontWall), false);
+  assert.equal(vehicleIntersectsBox({ x: 0, z: 0 }, Math.PI / 2, 1.25, 6, {
+    minX: 5.5, maxX: 8, minZ: -2, maxZ: 2
+  }), true);
+  assert.equal(vehicleIntersectsBox({ x: 0, z: 0 }, 0, 1.25, 6, {
+    minX: 2.4, maxX: 8, minZ: -2, maxZ: 2
+  }), false);
+  assert.equal(vehicleOutsideBounds({ x: 616, z: 0 }, Math.PI / 2, 1.25, 6), true);
+  assert.equal(vehicleOutsideBounds({ x: 600, z: 0 }, Math.PI / 2, 1.25, 6), false);
+});
+
+test('stop alignment gates boarding and awards precise parking', () => {
+  const stop = new THREE.Vector3();
+  const tangent = new THREE.Vector3(0, 0, 1);
+  const exact = evaluateStopAlignment(new THREE.Vector3(), stop, tangent);
+  assert.equal(exact.canBoard, true);
+  assert.equal(exact.bonus, 200);
+  assert.equal(evaluateStopAlignment(new THREE.Vector3(0, 0, 4), stop, tangent).bonus, 75);
+  assert.equal(evaluateStopAlignment(new THREE.Vector3(0, 0, 7), stop, tangent).canBoard, true);
+  assert.equal(evaluateStopAlignment(new THREE.Vector3(0, 0, 9), stop, tangent).canBoard, false);
+  assert.equal(evaluateStopAlignment(new THREE.Vector3(-4.2, 0, 0), stop, tangent).canBoard, false);
 });
 
 test('route projection lands on segments and preserves continuous progress', () => {

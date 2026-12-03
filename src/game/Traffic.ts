@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { RouteConfig } from '../data/config';
 import { RoutePath } from './RoutePath';
-import { box, damp, mergeStaticMeshes, seededRandom } from './utils';
+import { box, clamp, damp, mergeStaticMeshes, seededRandom } from './utils';
 import type { Trolleybus } from './Trolleybus';
 
 interface TrafficCar {
@@ -144,8 +144,11 @@ export class TrafficSystem {
         if (gap > 0 && gap < 11) { target = 0; break; }
       }
 
-      const distanceToBus = car.position.distanceTo(bus.root.position);
-      if (distanceToBus < 4.3 && bus.collisionCooldown <= 0 && !this.collisionLatch) {
+      const toCar = car.position.clone().sub(bus.root.position);
+      const alongBus = clamp(toCar.dot(bus.forward), -bus.config.length / 2, bus.config.length / 2);
+      const closestPoint = bus.root.position.clone().addScaledVector(bus.forward, alongBus);
+      const distanceToBus = car.position.distanceTo(closestPoint);
+      if (distanceToBus < 2.2 && bus.collisionCooldown <= 0 && !this.collisionLatch) {
         this.collisionLatch = true;
         bus.collisionCooldown = 2;
         bus.speed *= 0.35;

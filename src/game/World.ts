@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Quality, RouteConfig, Season, Weather } from '../data/config';
 import { STOP_NAMES } from '../data/config';
 import type { GameAssets } from './Assets';
+import { vehicleIntersectsBox, vehicleOutsideBounds } from './Collision';
 import { RoutePath } from './RoutePath';
 import { box, canvasTexture, clamp, cylinderBetween, mergeStaticMeshes, planeLabel, seededRandom, textTexture } from './utils';
 
@@ -446,7 +447,8 @@ export class World {
       const waitingPosition = point.clone().addScaledVector(right, 8.8).setY(0.18);
       const stopGroup = new THREE.Group();
       stopGroup.position.copy(waitingPosition);
-      stopGroup.rotation.y = Math.atan2(tangent.x, tangent.z);
+      // Local +X points away from the road: glass and bench belong behind waiting passengers.
+      stopGroup.rotation.y = Math.atan2(-tangent.x, -tangent.z);
 
       const markerMaterial = new THREE.MeshBasicMaterial({ color: config.color, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false });
       const marker = new THREE.Mesh(new THREE.RingGeometry(5.2, 5.65, 40, 1, 0, Math.PI * 1.65), markerMaterial);
@@ -476,11 +478,11 @@ export class World {
       const name = STOP_NAMES[(i + Number(config.number)) % STOP_NAMES.length];
       const sign = planeLabel(textTexture(config.number, { width: 160, height: 200, background: '#142629', color: config.color, fontSize: 82, subtext: 'ОСТАНОВКА' }), 0.85, 1.08);
       sign.position.set(-0.4, 3.15, -3.25);
-      sign.rotation.y = Math.PI / 2;
+      sign.rotation.y = -Math.PI / 2;
       stopGroup.add(sign);
       const nameSign = planeLabel(textTexture(name, { width: 512, height: 80, background: '#142629', color: '#e8fff8', fontSize: 31 }), 2.8, 0.44);
       nameSign.position.set(1.13, 2.73, 0);
-      nameSign.rotation.y = Math.PI / 2;
+      nameSign.rotation.y = -Math.PI / 2;
       stopGroup.add(nameSign);
 
       group.add(stopGroup);
@@ -565,9 +567,9 @@ export class World {
       || this.grid.some((coordinate) => Math.abs(position.z - coordinate) < this.roadWidth / 2);
   }
 
-  collides(position: THREE.Vector3, radius = 1.5) {
-    if (Math.abs(position.x) > 620 || Math.abs(position.z) > 620) return true;
-    return this.buildingColliders.some((c) => position.x + radius > c.minX && position.x - radius < c.maxX && position.z + radius > c.minZ && position.z - radius < c.maxZ);
+  collides(position: THREE.Vector3, halfWidth = 1.5, halfLength = halfWidth, heading = 0) {
+    if (vehicleOutsideBounds(position, heading, halfWidth, halfLength)) return true;
+    return this.buildingColliders.some((collider) => vehicleIntersectsBox(position, heading, halfWidth, halfLength, collider));
   }
 
   private resetPrecipitationParticle(index: number, center: THREE.Vector3) {

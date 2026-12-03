@@ -107,10 +107,13 @@ export class PassengerSystem {
     this.attachedBus = bus;
     if (!this.seatedTemplate) return;
     const rows = Math.min(6, Math.floor((bus.config.length - 4) / 1.55));
+    const doorPositions = [bus.config.length / 2 - 1.5, 0, -bus.config.length / 2 + 1.55];
     for (let row = 0; row < rows; row++) {
       for (const side of [-1, 1]) {
+        const z = -bus.config.length / 2 + 2.25 + row * 1.55;
+        if (side === -1 && doorPositions.some((doorZ) => Math.abs(doorZ - z) < 0.9)) continue;
         const person = cloneSkeleton(this.seatedTemplate) as THREE.Group;
-        person.position.set(side * 0.76, 0.78, -bus.config.length / 2 + 2.25 + row * 1.55);
+        person.position.set(side * 0.76, 0.78, z);
         person.rotation.y = 0;
         person.visible = false;
         bus.body.add(person);
